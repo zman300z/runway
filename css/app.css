@@ -2597,6 +2597,21 @@ input.switch {
   color: var(--good);
 }
 
+.goal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  /* The link keeps a 44px tap height without adding space around the line. */
+  margin: -12px 0 -12px;
+}
+
+.bg-neutral {
+  background: var(--fill);
+  color: var(--text-2);
+}
+
 .nudge {
   display: flex;
   flex-direction: column;

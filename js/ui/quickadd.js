@@ -61,16 +61,18 @@ export function openQuickAdd(ctx, { tx = null, preset = {}, onSaved = null, hint
     if (s.account !== 'bank' && !ids.includes(s.account) && findCard(ctx.data, s.account)) ids.push(s.account);
     return ids;
   }
-  const payCard = () => (needsCategory() && s.account !== 'bank' ? findCard(ctx.data, s.account) : null);
-  /** Where the money comes from when saved: income is always the bank. */
+  /** Moving money to or from savings always goes through the bank, never a card. */
+  const savingsMove = () => cats().get(s.categoryId)?.bucket === 'savings';
+  const payCard = () => (needsCategory() && !savingsMove() && s.account !== 'bank' ? findCard(ctx.data, s.account) : null);
+  /** Where the money comes from when saved: income and savings moves are always the bank. */
   function accountForSave() {
-    if (needsCategory()) return s.account;
+    if (needsCategory()) return savingsMove() ? 'bank' : s.account;
     if (s.type === 'adjustment') return tx?.account ?? 'bank';
     return 'bank';
   }
 
   function accountChip() {
-    if (!needsCategory() || accounts().length < 2) return '';
+    if (!needsCategory() || savingsMove() || accounts().length < 2) return '';
     const card = payCard();
     const label = card ? card.name : 'Debit';
     return html`<button type="button" class="chip pay-chip${card ? ' on' : ''}" data-action="toggle-account" aria-label="Paid with ${label}. Tap to switch.">
@@ -97,8 +99,9 @@ export function openQuickAdd(ctx, { tx = null, preset = {}, onSaved = null, hint
   function saveLabel() {
     if (editing) return 'Save changes';
     const c = cents();
-    if (!c) return s.type === 'income' ? 'Add income' : 'Add';
-    return `Add ${formatMoney(c)}`;
+    const verb = s.type !== 'income' && savingsMove() ? 'Move' : 'Add';
+    if (!c) return s.type === 'income' ? 'Add income' : verb;
+    return `${verb} ${formatMoney(c)}`;
   }
 
   function caption() {
@@ -141,7 +144,11 @@ export function openQuickAdd(ctx, { tx = null, preset = {}, onSaved = null, hint
   function bucketRow() {
     if (s.type === 'income' || s.type === 'adjustment') return '';
     const cat = cats().get(s.categoryId);
-    if (cat?.bucket === 'savings') return html`<span class="pill bg-good">${icon('target')} Counts toward savings</span>`;
+    if (cat?.bucket === 'savings') {
+      return s.type === 'refund'
+        ? html`<span class="pill bg-neutral">${icon('arrowUp')} Comes out of savings</span>`
+        : html`<span class="pill bg-good">${icon('target')} Counts toward savings</span>`;
+    }
     const current = cat ? s.bucket ?? cat.bucket : null;
     return html`<div class="segmented sm qa-bucket" role="group" aria-label="Need or want">
       ${['need', 'want'].map((b) => html`<button type="button" class="seg${current === b ? ' on' : ''}" data-action="set-bucket" data-bucket="${b}" aria-pressed="${current === b}" ${cat ? '' : 'disabled'}>${BUCKET_LABEL[b]}</button>`)}
@@ -242,7 +249,10 @@ export function openQuickAdd(ctx, { tx = null, preset = {}, onSaved = null, hint
       } else {
         const what = s.type === 'income' ? incomeSource(s.source).name : cats().get(s.categoryId)?.name ?? '';
         const card = payCard();
-        ctx.toast(`Added ${formatMoney(Math.abs(fields.amount))} · ${what}${card ? ` · on ${card.name}` : ''}`, {
+        const money = formatMoney(Math.abs(fields.amount));
+        let text = `Added ${money} · ${what}${card ? ` · on ${card.name}` : ''}`;
+        if (s.type !== 'income' && savingsMove()) text = s.type === 'refund' ? `Moved ${money} out of ${what}` : `Moved ${money} to ${what}`;
+        ctx.toast(text, {
           action: { label: 'Undo', run: () => ctx.update((d) => deleteTransaction(d, saved.id).data) },
           duration: 5000,
         });

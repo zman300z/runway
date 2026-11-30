@@ -192,6 +192,18 @@ test('projected left over and income versus last month', () => {
   assert.equal(s.prevIncome, 0);
 });
 
+test('moving money out of savings raises the bank balance and lowers savings, never income or spending', () => {
+  const d = novemberExample({ goal: { name: 'Trip', target: 20000, saved: 3000, since: '2026-11-01' } });
+  const before = summarize(d, TODAY);
+  d.transactions.push(refund('2026-11-16', 2000, 'savings', { note: 'Moved from savings' }));
+  const after = summarize(d, TODAY);
+  assert.equal(after.balance, before.balance + 2000);
+  assert.equal(after.goal.saved, before.goal.saved - 2000);
+  assert.equal(after.totals.savings, before.totals.savings - 2000);
+  assert.equal(after.spent, before.spent);
+  assert.equal(after.income, before.income);
+});
+
 test('savings goal progress', () => {
   const d = novemberExample({ goal: { name: 'Trip', target: 20000, saved: 3000, since: '2026-11-01' } });
   assert.deepEqual(goalProgress(d), {

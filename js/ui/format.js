@@ -69,10 +69,16 @@ export function txView(tx, cats, cards = null, { showCard = true } = {}) {
   const name = cat?.name ?? 'Uncategorized';
   const refund = tx.amount > 0;
   const parts = [];
-  if (refund) parts.push('Refund');
-  if (tx.note) parts.push(name);
-  if (tx.recurringId) parts.push('Bill');
-  parts.push(BUCKET_LABEL[effectiveBucket(tx, cats)]);
+  if (effectiveBucket(tx, cats) === 'savings') {
+    // Moves to and from savings read as moves, not as purchases or refunds.
+    parts.push(refund ? `Out of ${name}` : `Into ${name}`);
+    if (tx.recurringId) parts.push('Bill');
+  } else {
+    if (refund) parts.push('Refund');
+    if (tx.note) parts.push(name);
+    if (tx.recurringId) parts.push('Bill');
+    parts.push(BUCKET_LABEL[effectiveBucket(tx, cats)]);
+  }
   if (onCard) parts.push(onCard);
   return {
     emoji: cat?.emoji ?? '📦',

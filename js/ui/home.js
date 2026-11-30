@@ -330,7 +330,10 @@ function savingsSection(ctx, s) {
           <span class="goal-amounts"><strong>${formatWholeMoney(g.saved)}</strong> of ${formatWholeMoney(g.target)}</span>
         </div>
         <div class="bar goal-bar" role="progressbar" aria-label="${g.name} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.pct}"><span class="fill-good" style="width:${g.pct}%"></span></div>
-        <p class="muted small">${g.done ? html`${icon('checkCircle')} Goal reached. Nice work.` : `${g.pct}% there, ${formatWholeMoney(g.remaining)} to go`}</p>` : ''}
+        <div class="goal-foot">
+          <p class="muted small">${g.done ? html`${icon('checkCircle')} Goal reached. Nice work.` : `${g.pct}% there, ${formatWholeMoney(g.remaining)} to go`}</p>
+          ${savingsCat ? html`<button type="button" class="link-btn sm" data-action="move-from-savings" data-category="${savingsCat.id}">Move from savings</button>` : ''}
+        </div>` : ''}
       ${nudge ? html`<div class="nudge">
           <p>On track to have <strong>${formatMoney(s.leftover)}</strong> left over this month. ${helpButton('leftover', 'How left over is worked out')}</p>
           <button type="button" class="btn btn-quiet btn-sm" data-action="move-to-savings" data-amount="${s.leftover}" data-category="${savingsCat.id}">${icon('arrowDown')}Move it to savings</button>
@@ -435,6 +438,14 @@ export const actions = {
   'quarter-done'(ctx, el) {
     ctx.update((d) => dismissQuarterReminder(d, el.dataset.card, quarterOf(ctx.today).key));
     ctx.toast('Okay. See you next quarter.');
+  },
+  'move-from-savings'(ctx, el) {
+    // Money from savings into the bank: a refund in Savings raises the bank balance and lowers
+    // savings, and is never income or spending.
+    openQuickAdd(ctx, {
+      preset: { type: 'refund', categoryId: el.dataset.category, note: 'Moved from savings' },
+      hint: 'Moves money from savings into your bank balance. Not income, not spending.',
+    });
   },
   'move-to-savings'(ctx, el) {
     openQuickAdd(ctx, { preset: { type: 'expense', categoryId: el.dataset.category, amount: Number(el.dataset.amount), note: 'Moved to savings' } });
