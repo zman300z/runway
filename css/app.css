@@ -2603,8 +2603,11 @@ input.switch {
   align-items: center;
   justify-content: space-between;
   gap: 0 12px;
-  /* The link keeps a 44px tap height without adding space around the line. */
-  margin: -12px 0 -12px;
+}
+
+/* The link keeps a 44px tap height without pushing the line away from the bar. */
+.goal-foot .link-btn {
+  margin: -12px 0;
 }
 
 .bg-neutral {
