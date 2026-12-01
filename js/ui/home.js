@@ -442,10 +442,7 @@ export const actions = {
   'move-from-savings'(ctx, el) {
     // Money from savings into the bank: a refund in Savings raises the bank balance and lowers
     // savings, and is never income or spending.
-    openQuickAdd(ctx, {
-      preset: { type: 'refund', categoryId: el.dataset.category, note: 'Moved from savings' },
-      hint: 'Moves money from savings into your bank balance. Not income, not spending.',
-    });
+    openQuickAdd(ctx, { preset: { type: 'income', fromSavings: el.dataset.category, note: 'Moved from savings' } });
   },
   'move-to-savings'(ctx, el) {
     openQuickAdd(ctx, { preset: { type: 'expense', categoryId: el.dataset.category, amount: Number(el.dataset.amount), note: 'Moved to savings' } });
